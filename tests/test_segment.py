@@ -335,6 +335,32 @@ def test_split_cells_doubles() -> None:
         assert cell_len(right.text) == test.cell_length - position
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "a\u2328\ufe0fb",
+        "\u2328\ufe0f\u2328\ufe0f",
+        "x\U0001f468\u200d\U0001f469\u200d\U0001f467y",
+    ],
+)
+def test_split_cells_graphemes(text: str) -> None:
+    """Check that split cells does not cut a grapheme."""
+    segment = Segment(text)
+    for position in range(0, segment.cell_length + 1):
+        left, right = segment.split_cells(position)
+        assert cell_len(left.text) == position
+        assert cell_len(right.text) == segment.cell_length - position
+
+
+def test_divide_graphemes() -> None:
+    """Check that divide gives one part for each cut."""
+    text = "a\u2328\ufe0fb"
+    cuts = [1, 2, 3, 4]
+    portions = list(Segment.divide([Segment(text)], cuts))
+    assert len(portions) == len(cuts)
+    assert [Segment.get_line_length(portion) for portion in portions] == [1, 1, 1, 1]
+
+
 def test_split_cells_single() -> None:
     """Check that split cells splits on cell positions with all single width characters."""
     test = Segment("A" * 20)

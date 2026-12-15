@@ -10,6 +10,7 @@ from .cells import (
     cell_len,
     get_character_cell_size,
     set_cell_size,
+    split_graphemes,
 )
 from .repr import Result, rich_repr
 from .style import Style
@@ -110,6 +111,24 @@ class Segment(NamedTuple):
         cell_length = segment.cell_length
         if cut >= cell_length:
             return segment, _Segment("", style, control)
+
+        if "\u200d" in text or "\ufe0f" in text:
+            # A joiner or VS16 changes the width of a grapheme. Cut only between graphemes.
+            pos = 0
+            for start, end, width in split_graphemes(text)[0]:
+                if pos == cut:
+                    return (
+                        _Segment(text[:start], style, control),
+                        _Segment(text[start:], style, control),
+                    )
+                if pos + width > cut:
+                    return (
+                        _Segment(text[:start] + " " * (cut - pos), style, control),
+                        _Segment(
+                            " " * (pos + width - cut) + text[end:], style, control
+                        ),
+                    )
+                pos += width
 
         cell_size = get_character_cell_size
 
